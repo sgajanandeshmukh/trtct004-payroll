@@ -1,0 +1,65 @@
+# application-db.yml — Database configuration with environment variable placeholders.
+# Activate this profile with: --spring.profiles.active=db
+#
+# Environment variables required:
+#   DB_HOST       — PostgreSQL host (default: localhost)
+#   DB_PORT       — PostgreSQL port (default: 5432)
+#   DB_NAME       — Database name (default: trtct004)
+#   DB_USER       — Database username (no default — must be set)
+#   DB_PASSWORD   — Database password (no default — must be set; do not log or commit)
+#   DB_SCHEMA_PAY — Payroll schema name (default: payroll)
+#
+# PII Note (DOC-02):
+#   EMPMST.epname (NAME, HIGH) and EMPMST.ephdat (IDENTIFIER, MEDIUM) are PII fields.
+#   Database access must be restricted to authorized payroll users.
+#   Non-production environments must use synthetic/masked data only (V4 migration seeds synthetic data).
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:trtct004}?currentSchema=payroll,public
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      connection-timeout: 30000
+      maximum-pool-size: 10
+      minimum-idle: 2
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      pool-name: TRTCT004-HikariPool
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: payroll
+        format_sql: false
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration
+    schemas:
+      - payroll
+    table: flyway_schema_history
+    validate-on-migrate: true
+    clean-disabled: true   # NEVER allow flyway:clean in any environment
+
+  batch:
+    jdbc:
+      initialize-schema: always
+    job:
+      enabled: false   # Batch jobs are triggered programmatically, not on startup
+
+# Payroll environment configuration (mapped to EnvironmentConfigAdapter — EXT-010)
+payroll:
+  run:
+    mode: ${PAYROLL_RUN_MODE:P}   # 'T' = Test (PAYTEST), 'P' = Production (PAYPROD)
+  library:
+    test: ${PAYROLL_LIBRARY_TEST:PAYTEST}
+    prod: ${PAYROLL_LIBRARY_PROD:PAYPROD}
