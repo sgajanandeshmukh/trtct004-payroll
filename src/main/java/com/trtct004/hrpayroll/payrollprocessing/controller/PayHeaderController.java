@@ -3,6 +3,8 @@ package com.trtct004.hrpayroll.payrollprocessing.controller;
 import com.trtct004.hrpayroll.payrollprocessing.dto.PayHeaderDto;
 import com.trtct004.hrpayroll.payrollprocessing.entity.PayHeaderEntity;
 import com.trtct004.hrpayroll.payrollprocessing.repository.PayHeaderRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,7 +17,7 @@ import java.util.stream.Collectors;
  */
 @RestController
 @RequestMapping("/api/payroll/results")
-@CrossOrigin(origins = "*")
+@Tag(name = "Pay Results", description = "Payroll calculation results")
 public class PayHeaderController {
 
     private final PayHeaderRepository payHeaderRepository;
@@ -25,6 +27,7 @@ public class PayHeaderController {
     }
 
     @GetMapping
+    @Operation(summary = "List pay results", description = "Retrieve all payroll pay header results")
     public ResponseEntity<List<PayHeaderDto>> getAllPayHeaders() {
         List<PayHeaderDto> dtos = payHeaderRepository.findAll().stream()
                 .map(this::toDto)

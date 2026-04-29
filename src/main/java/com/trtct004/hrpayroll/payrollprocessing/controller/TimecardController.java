@@ -1,11 +1,14 @@
 package com.trtct004.hrpayroll.payrollprocessing.controller;
 
+import com.trtct004.hrpayroll.payrollprocessing.audit.service.PayrollAuditService;
 import com.trtct004.hrpayroll.payrollprocessing.dto.TimecardDto;
 import com.trtct004.hrpayroll.payrollprocessing.entity.TimecardEntity;
 import com.trtct004.hrpayroll.payrollprocessing.entity.TimecardId;
 import com.trtct004.hrpayroll.payrollprocessing.entity.TimecardStatus;
 import com.trtct004.hrpayroll.payrollprocessing.repository.EmployeeRepository;
 import com.trtct004.hrpayroll.payrollprocessing.repository.TimecardRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,18 +24,23 @@ import java.util.stream.Collectors;
  */
 @RestController
 @RequestMapping("/api/payroll/timecards")
-@CrossOrigin(origins = "*")
+@Tag(name = "Timecards", description = "Timecard submission and management")
 public class TimecardController {
 
     private final TimecardRepository timecardRepository;
     private final EmployeeRepository employeeRepository;
+    private final PayrollAuditService payrollAuditService;
 
-    public TimecardController(TimecardRepository timecardRepository, EmployeeRepository employeeRepository) {
+    public TimecardController(TimecardRepository timecardRepository, EmployeeRepository employeeRepository,
+                              PayrollAuditService payrollAuditService) {
         this.timecardRepository = timecardRepository;
         this.employeeRepository = employeeRepository;
+        this.payrollAuditService = payrollAuditService;
     }
 
     @GetMapping
+
+    @Operation(summary = "List timecards", description = "Retrieve all timecards")
     public ResponseEntity<List<TimecardDto>> getAllTimecards() {
         List<TimecardDto> dtos = timecardRepository.findAll().stream()
                 .map(this::toDto)
@@ -41,6 +49,8 @@ public class TimecardController {
     }
 
     @PostMapping
+
+    @Operation(summary = "Submit timecard", description = "Submit a new timecard for an employee")
     public ResponseEntity<TimecardDto> submitTimecard(@RequestBody TimecardDto dto) {
         TimecardEntity entity = new TimecardEntity();
         entity.setEmployeeId(dto.getEmployeeId());
@@ -53,6 +63,7 @@ public class TimecardController {
         entity.setStatus(TimecardStatus.RECEIVED);
         entity.setApprovedBy(dto.getApprovedBy());
         timecardRepository.save(entity);
+        payrollAuditService.logTimecardAction("CREATE", dto.getEmployeeId(), dto.getPayPeriodEndDate().toString(), "Timecard submitted");
         return ResponseEntity.ok(toDto(entity));
     }
 
@@ -61,6 +72,8 @@ public class TimecardController {
      * PUT /api/payroll/timecards/{employeeId}/{payPeriodEndDate}/reset
      */
     @PutMapping("/{employeeId}/{payPeriodEndDate}/reset")
+
+    @Operation(summary = "Reset timecard", description = "Reset a timecard status back to RECEIVED for re-processing")
     public ResponseEntity<TimecardDto> resetTimecardStatus(
             @PathVariable String employeeId,
             @PathVariable String payPeriodEndDate) {
@@ -70,6 +83,7 @@ public class TimecardController {
                 .map(tc -> {
                     tc.setStatus(TimecardStatus.RECEIVED);
                     timecardRepository.save(tc);
+                    payrollAuditService.logTimecardAction("RESET", employeeId, payPeriodEndDate, "Status reset to RECEIVED");
                     return ResponseEntity.ok(toDto(tc));
                 })
                 .orElse(ResponseEntity.notFound().build());

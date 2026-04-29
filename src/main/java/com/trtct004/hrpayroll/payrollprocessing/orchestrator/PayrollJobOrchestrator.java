@@ -1,6 +1,7 @@
 package com.trtct004.hrpayroll.payrollprocessing.orchestrator;
 
 import com.trtct004.hrpayroll.payrollprocessing.adapter.OperatorNotificationAdapter;
+import com.trtct004.hrpayroll.payrollprocessing.audit.service.PayrollAuditService;
 import com.trtct004.hrpayroll.payrollprocessing.repository.TimecardRepository;
 import com.trtct004.hrpayroll.payrollprocessing.entity.TimecardStatus;
 import com.trtct004.hrpayroll.payrollprocessing.service.*;
@@ -28,6 +29,7 @@ public class PayrollJobOrchestrator {
     private final PayrollPostingService payrollPostingService;
     private final OperatorNotificationAdapter operatorNotificationAdapter;
     private final TimecardRepository timecardRepository;
+    private final PayrollAuditService payrollAuditService;
 
     public PayrollJobOrchestrator(
             TimecardValidator timecardValidator,
@@ -35,13 +37,15 @@ public class PayrollJobOrchestrator {
             TaxWithholdingService taxWithholdingService,
             PayrollPostingService payrollPostingService,
             OperatorNotificationAdapter operatorNotificationAdapter,
-            TimecardRepository timecardRepository) {
+            TimecardRepository timecardRepository,
+            PayrollAuditService payrollAuditService) {
         this.timecardValidator = timecardValidator;
         this.grossPayCalculationService = grossPayCalculationService;
         this.taxWithholdingService = taxWithholdingService;
         this.payrollPostingService = payrollPostingService;
         this.operatorNotificationAdapter = operatorNotificationAdapter;
         this.timecardRepository = timecardRepository;
+        this.payrollAuditService = payrollAuditService;
     }
 
     /**
@@ -100,11 +104,13 @@ public class PayrollJobOrchestrator {
             result.setGrandTotals(postResult.grandTotals());
 
             result.setStatus(CycleStatus.COMPLETE);
+            payrollAuditService.logPayrollRun(payPeriodEndDate, payDate, runMode, "COMPLETE", "Processed: " + result.getProcessedCount());
 
         } catch (Exception ex) {
             // BR-086: System Failure Alert and Divert to Cleanup
             result.setStatus(CycleStatus.FAILED);
             result.setFailureMessage(ex.getMessage());
+            payrollAuditService.logPayrollRun(payPeriodEndDate, payDate, runMode, "FAILED", ex.getMessage());
             operatorNotificationAdapter.sendOperatorNotification(
                     "PAYROLL CYCLE FAILURE: " + ex.getMessage());
         } finally {

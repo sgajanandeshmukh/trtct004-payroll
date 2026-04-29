@@ -4,6 +4,8 @@ import com.trtct004.hrpayroll.payrollprocessing.dto.PayrollRunRequestDto;
 import com.trtct004.hrpayroll.payrollprocessing.dto.PayrollRunResponseDto;
 import com.trtct004.hrpayroll.payrollprocessing.orchestrator.PayrollJobOrchestrator;
 import com.trtct004.hrpayroll.payrollprocessing.service.PayrollSummaryAccumulator;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,7 +17,7 @@ import java.time.LocalDate;
  */
 @RestController
 @RequestMapping("/api/payroll")
-@CrossOrigin(origins = "*")
+@Tag(name = "Payroll Run", description = "Trigger and monitor payroll processing cycles")
 public class PayrollRunController {
 
     private final PayrollJobOrchestrator orchestrator;
@@ -25,6 +27,7 @@ public class PayrollRunController {
     }
 
     @PostMapping("/run")
+    @Operation(summary = "Run payroll", description = "Trigger a full payroll processing cycle for the specified pay period")
     public ResponseEntity<PayrollRunResponseDto> runPayroll(@RequestBody PayrollRunRequestDto request) {
         LocalDate periodEnd = request.getPayPeriodEndDate();
         LocalDate payDate = request.getPayDate() != null ? request.getPayDate() : LocalDate.now();

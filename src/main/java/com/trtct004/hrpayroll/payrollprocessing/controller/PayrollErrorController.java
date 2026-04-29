@@ -1,6 +1,8 @@
 package com.trtct004.hrpayroll.payrollprocessing.controller;
 
 import com.trtct004.hrpayroll.payrollprocessing.repository.PayrollErrorRepository;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,7 +17,7 @@ import java.util.stream.Collectors;
  */
 @RestController
 @RequestMapping("/api/payroll/errors")
-@CrossOrigin(origins = "*")
+@Tag(name = "Error Log", description = "Payroll processing error log")
 public class PayrollErrorController {
 
     private final PayrollErrorRepository payrollErrorRepository;
@@ -25,6 +27,7 @@ public class PayrollErrorController {
     }
 
     @GetMapping
+    @Operation(summary = "List errors", description = "Retrieve all payroll processing errors")
     public ResponseEntity<List<Map<String, Object>>> getAllErrors() {
         List<Map<String, Object>> errors = payrollErrorRepository.findAll().stream()
                 .map(e -> {

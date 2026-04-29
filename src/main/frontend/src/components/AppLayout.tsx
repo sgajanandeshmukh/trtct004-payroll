@@ -13,6 +13,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PaymentsIcon from '@mui/icons-material/Payments';
 import HomeIcon from '@mui/icons-material/Home';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
+import LogoutIcon from '@mui/icons-material/Logout';
 
 interface AppLayoutProps {
   title: string;
@@ -30,6 +31,10 @@ const ROUTE_LABELS: Record<string, string> = {
   '/payroll/run': 'Run Payroll',
   '/payroll/results': 'Pay Results',
   '/payroll/errors': 'Error Log',
+  '/payroll/audit': 'Audit Trail',
+  '/payroll/tax-config': 'Tax Configuration',
+  '/payroll/schedule': 'Payroll Calendar',
+  '/payroll/analytics': 'Analytics',
 };
 
 const AppLayout: React.FC<AppLayoutProps> = ({ title, subtitle, showBack = true, backTo, children, badge }) => {

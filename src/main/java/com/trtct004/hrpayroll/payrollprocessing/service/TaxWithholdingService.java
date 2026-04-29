@@ -2,6 +2,7 @@ package com.trtct004.hrpayroll.payrollprocessing.service;
 
 import com.trtct004.hrpayroll.payrollprocessing.entity.*;
 import com.trtct004.hrpayroll.payrollprocessing.repository.*;
+import com.trtct004.hrpayroll.payrollprocessing.taxconfig.service.TaxConfigService;
 import com.trtct004.hrpayroll.payrollprocessing.util.PayrollConstants;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +17,9 @@ import java.util.List;
  * PAYTAX — Step 3 of payroll processing cycle.
  * ALG-009 to ALG-013: Federal tax, state tax, SS, Medicare, net pay.
  * BR-131 to BR-157, DT-019 to DT-022, REG-010 to REG-017.
+ *
+ * FR-P03: Now uses TaxConfigService for dynamic tax configuration lookups.
+ * The effective date (asOfDate) is derived from the pay period end date.
  */
 @Service
 public class TaxWithholdingService {
@@ -28,6 +32,7 @@ public class TaxWithholdingService {
     private final SocialSecurityCalculator socialSecurityCalculator;
     private final MedicareCalculator medicareCalculator;
     private final NetPayCalculator netPayCalculator;
+    private final TaxConfigService taxConfigService;
 
     public TaxWithholdingService(
             EmployeeRepository employeeRepository,
@@ -37,7 +42,8 @@ public class TaxWithholdingService {
             StateTaxCalculator stateTaxCalculator,
             SocialSecurityCalculator socialSecurityCalculator,
             MedicareCalculator medicareCalculator,
-            NetPayCalculator netPayCalculator) {
+            NetPayCalculator netPayCalculator,
+            TaxConfigService taxConfigService) {
         this.employeeRepository = employeeRepository;
         this.payHeaderRepository = payHeaderRepository;
         this.payrollErrorRepository = payrollErrorRepository;
@@ -46,6 +52,7 @@ public class TaxWithholdingService {
         this.socialSecurityCalculator = socialSecurityCalculator;
         this.medicareCalculator = medicareCalculator;
         this.netPayCalculator = netPayCalculator;
+        this.taxConfigService = taxConfigService;
     }
 
     /**
@@ -57,6 +64,9 @@ public class TaxWithholdingService {
      */
     @Transactional
     public int calculateAllTaxes(LocalDate payPeriodEndDate) {
+        // FR-P03: Derive effective date from pay period end date (or today if null)
+        LocalDate asOfDate = (payPeriodEndDate != null) ? payPeriodEndDate : LocalDate.now();
+
         List<PayHeaderEntity> calculatedHeaders = (payPeriodEndDate != null)
                 ? payHeaderRepository.findByPayPeriodEndDateAndStatusOrderByDepartment(
                         payPeriodEndDate, PayHeaderStatus.CALCULATED)
@@ -78,28 +88,30 @@ public class TaxWithholdingService {
             }
 
             EmployeeYTDEntity emp = empOpt.get();
-            int payPeriods = selectTaxBracket(emp.getPayFrequency());
+            int payPeriods = selectTaxBracket(emp.getPayFrequency(), asOfDate);
             BigDecimal grossPay = payHeader.getGrossPay();
 
             // ALG-009: Federal Tax
             BigDecimal federalTax = federalTaxCalculator.calculateFederalTax(
                     grossPay, payPeriods,
                     emp.getFederalExemptions() != null ? emp.getFederalExemptions() : 0,
-                    emp.getFederalFilingStatus());
+                    emp.getFederalFilingStatus(),
+                    asOfDate);
 
             // ALG-010: State Tax
             BigDecimal stateTax = stateTaxCalculator.calculateStateTax(
                     grossPay, payPeriods,
                     emp.getStateExemptions() != null ? emp.getStateExemptions() : 0,
-                    emp.getStateFilingStatus());
+                    emp.getStateFilingStatus(),
+                    asOfDate);
 
             // ALG-011: Social Security (BR-147/148/149)
             BigDecimal ssTax = socialSecurityCalculator.calculateSocialSecurity(
-                    grossPay, emp.getYtdGrossPay());
+                    grossPay, emp.getYtdGrossPay(), asOfDate);
 
             // ALG-012: Medicare (BR-150/151/152)
             BigDecimal medicareTax = medicareCalculator.calculateMedicareTax(
-                    grossPay, emp.getYtdGrossPay());
+                    grossPay, emp.getYtdGrossPay(), asOfDate);
 
             // ALG-013: Net Pay (BR-153/154/155)
             NetPayCalculator.NetPayResult netResult = netPayCalculator.calculateNetPay(
@@ -127,11 +139,28 @@ public class TaxWithholdingService {
     /**
      * Select tax bracket periods per year based on pay frequency.
      * DT-021: BR-134 (Weekly=52, REG-016) / BR-135 (Bi-Weekly=26, REG-017).
+     *
+     * Backward-compatible overload — uses PayrollConstants directly.
      */
     public int selectTaxBracket(String payFrequency) {
         return switch (payFrequency) {
             case "W" -> PayrollConstants.PAY_PERIODS_WEEKLY;   // BR-134, REG-016, HV-064
             case "B" -> PayrollConstants.PAY_PERIODS_BIWEEKLY; // BR-135, REG-017, HV-065
+            default -> throw new IllegalArgumentException(
+                    "Unrecognized pay frequency code: " + payFrequency + " — DT-021 unhandled edge case");
+        };
+    }
+
+    /**
+     * Select tax bracket periods per year based on pay frequency with effective date.
+     * DT-021: BR-134 (Weekly=52, REG-016) / BR-135 (Bi-Weekly=26, REG-017).
+     *
+     * FR-P03: Uses TaxConfigService for dynamic lookup with PayrollConstants fallback.
+     */
+    public int selectTaxBracket(String payFrequency, LocalDate asOfDate) {
+        return switch (payFrequency) {
+            case "W" -> taxConfigService.getIntegerConfig("PAY_PERIODS_WEEKLY", asOfDate);
+            case "B" -> taxConfigService.getIntegerConfig("PAY_PERIODS_BIWEEKLY", asOfDate);
             default -> throw new IllegalArgumentException(
                     "Unrecognized pay frequency code: " + payFrequency + " — DT-021 unhandled edge case");
         };
@@ -166,7 +195,7 @@ public class TaxWithholdingService {
      */
     public void enforceIRSCompliance() {
         // Delegated to PayrollComplianceConfig and TaxConfigurationService at startup
-        // Runtime enforcement is handled by using constants from PayrollConstants
+        // Runtime enforcement is handled by TaxConfigService with PayrollConstants fallback
     }
 
     private void writeError(String employeeId, String code, String description, LocalDate date) {

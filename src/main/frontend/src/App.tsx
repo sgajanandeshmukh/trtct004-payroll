@@ -6,12 +6,16 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { createTheme, ThemeProvider, CssBaseline, GlobalStyles } from '@mui/material';
-import PayrollMenu from './pages/PayrollMenu';
+import PayrollDashboard from './pages/PayrollDashboard';
 import TimecardEntry from './pages/TimecardEntry';
 import PayrollRun from './pages/PayrollRun';
 import PayHeaderList from './pages/PayHeaderList';
 import PayrollErrorLog from './pages/PayrollErrorLog';
 import EmployeeList from './pages/EmployeeList';
+import AuditLog from './pages/AuditLog';
+import TaxConfigAdmin from './pages/TaxConfigAdmin';
+import PayrollCalendar from './pages/PayrollCalendar';
+import PayrollAnalytics from './pages/PayrollAnalytics';
 
 const theme = createTheme({
   palette: {
@@ -244,18 +248,17 @@ const App: React.FC = () => {
       {globalStyles}
       <BrowserRouter>
         <Routes>
-          {/* Default redirect to payroll menu */}
           <Route path="/" element={<Navigate to="/payroll" replace />} />
-
-          {/* Payroll screens */}
-          <Route path="/payroll" element={<PayrollMenu />} />
+          <Route path="/payroll" element={<PayrollDashboard />} />
           <Route path="/payroll/employees" element={<EmployeeList />} />
           <Route path="/payroll/timecards" element={<TimecardEntry />} />
           <Route path="/payroll/run" element={<PayrollRun />} />
           <Route path="/payroll/results" element={<PayHeaderList />} />
           <Route path="/payroll/errors" element={<PayrollErrorLog />} />
-
-          {/* Catch-all */}
+          <Route path="/payroll/audit" element={<AuditLog />} />
+          <Route path="/payroll/tax-config" element={<TaxConfigAdmin />} />
+          <Route path="/payroll/schedule" element={<PayrollCalendar />} />
+          <Route path="/payroll/analytics" element={<PayrollAnalytics />} />
           <Route path="*" element={<Navigate to="/payroll" replace />} />
         </Routes>
       </BrowserRouter>
