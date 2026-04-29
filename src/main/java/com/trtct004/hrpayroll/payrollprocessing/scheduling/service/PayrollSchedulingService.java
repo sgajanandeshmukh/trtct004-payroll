@@ -95,7 +95,6 @@ public class PayrollSchedulingService {
      * @throws NoSuchElementException if the calendar entry does not exist
      * @throws IllegalStateException  if the entry is not in SCHEDULED status
      */
-    @Transactional
     public PayrollCalendarEntity executeScheduledRun(Long id) {
         PayrollCalendarEntity entry = calendarRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("Calendar entry not found: " + id));
@@ -105,9 +104,9 @@ public class PayrollSchedulingService {
                     "Cannot execute entry with status " + entry.getStatus() + "; only SCHEDULED entries can be executed");
         }
 
-        entry.setStatus("RUNNING");
+        entry.setStatus("IN_PROGRESS");
         entry.setExecutedAt(LocalDateTime.now());
-        calendarRepository.save(entry);
+        calendarRepository.saveAndFlush(entry);
 
         PayrollJobOrchestrator.CycleResult result = orchestrator.executePayrollCycle(
                 entry.getPayPeriodEnd(),
@@ -123,7 +122,7 @@ public class PayrollSchedulingService {
         entry.setErrorCount(totalErrors);
         entry.setStatus("COMPLETED");
 
-        return calendarRepository.save(entry);
+        return calendarRepository.saveAndFlush(entry);
     }
 
     /**

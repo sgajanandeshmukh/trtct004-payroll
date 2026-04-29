@@ -43,9 +43,9 @@ public class AnalyticsController {
 
     @GetMapping("/departments")
 
-    @Operation(summary = "Get department comparison", description = "Returns department-level cost comparison for a specific pay period")
+    @Operation(summary = "Get department comparison", description = "Returns department-level cost comparison. If periodEnd is omitted, aggregates across all periods.")
     public ResponseEntity<List<DepartmentComparisonDto>> getDepartmentComparison(
-            @RequestParam("periodEnd") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodEnd) {
+            @RequestParam(value = "periodEnd", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodEnd) {
         List<DepartmentComparisonDto> comparison = analyticsService.getDepartmentComparison(periodEnd);
         return ResponseEntity.ok(comparison);
     }

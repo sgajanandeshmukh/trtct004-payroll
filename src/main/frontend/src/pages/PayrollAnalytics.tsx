@@ -24,10 +24,10 @@ const formatCurrency = (val: number) =>
 
 interface LaborCostRow {
   period: string;
-  grossPay: number;
-  netPay: number;
+  totalGrossPay: number;
+  totalNetPay: number;
   totalTax: number;
-  employees: number;
+  employeeCount: number;
 }
 
 interface DepartmentRow {
@@ -40,15 +40,15 @@ interface DepartmentRow {
 
 interface OvertimeRow {
   department: string;
-  overtimeHours: number;
-  overtimeCost: number;
-  employees: number;
+  totalOvertimeHours: number;
+  totalOvertimeCost: number;
+  employeeCount: number;
 }
 
 interface ErrorRateRow {
   period: string;
   totalErrors: number;
-  breakdown: Record<string, number>;
+  byProgram: Record<string, number>;
 }
 
 // ──────────────────────────────── Helpers ────────────────────────────────
@@ -113,7 +113,7 @@ export default function PayrollAnalytics() {
       case 0:
         exportCSV(
           ['Period', 'Gross Pay', 'Net Pay', 'Total Tax', 'Employees'],
-          laborCosts.map(r => [r.period, String(r.grossPay), String(r.netPay), String(r.totalTax), String(r.employees)]),
+          laborCosts.map(r => [r.period, String(r.totalGrossPay), String(r.totalNetPay), String(r.totalTax), String(r.employeeCount)]),
           'labor-costs.csv',
         );
         break;
@@ -127,7 +127,7 @@ export default function PayrollAnalytics() {
       case 2:
         exportCSV(
           ['Department', 'OT Hours', 'OT Cost', 'Employees'],
-          overtime.map(r => [r.department, String(r.overtimeHours), String(r.overtimeCost), String(r.employees)]),
+          overtime.map(r => [r.department, String(r.totalOvertimeHours), String(r.totalOvertimeCost), String(r.employeeCount)]),
           'overtime.csv',
         );
         break;
@@ -135,12 +135,12 @@ export default function PayrollAnalytics() {
         // Collect all unique program names from breakdowns
         const allPrograms = new Set<string>();
         errorRates.forEach(r => {
-          if (r.breakdown) Object.keys(r.breakdown).forEach(k => allPrograms.add(k));
+          if (r.byProgram) Object.keys(r.byProgram).forEach(k => allPrograms.add(k));
         });
         const programs = Array.from(allPrograms);
         exportCSV(
           ['Period', 'Total Errors', ...programs],
-          errorRates.map(r => [r.period, String(r.totalErrors), ...programs.map(p => String(r.breakdown?.[p] ?? 0))]),
+          errorRates.map(r => [r.period, String(r.totalErrors), ...programs.map(p => String(r.byProgram?.[p] ?? 0))]),
           'error-rates.csv',
         );
         break;
@@ -181,10 +181,10 @@ export default function PayrollAnalytics() {
                 animationFillMode: 'both',
               }}>
                 <TableCell sx={{ fontWeight: 600, color: '#e2e8f0' }}>{row.period}</TableCell>
-                <TableCell align="right" sx={{ fontFamily: 'monospace', color: '#e2e8f0' }}>{formatCurrency(row.grossPay)}</TableCell>
-                <TableCell align="right" sx={{ fontFamily: 'monospace', color: '#34d399' }}>{formatCurrency(row.netPay)}</TableCell>
+                <TableCell align="right" sx={{ fontFamily: 'monospace', color: '#e2e8f0' }}>{formatCurrency(row.totalGrossPay)}</TableCell>
+                <TableCell align="right" sx={{ fontFamily: 'monospace', color: '#34d399' }}>{formatCurrency(row.totalNetPay)}</TableCell>
                 <TableCell align="right" sx={{ fontFamily: 'monospace', color: '#f87171' }}>{formatCurrency(row.totalTax)}</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 600, color: '#818cf8' }}>{row.employees}</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 600, color: '#818cf8' }}>{row.employeeCount}</TableCell>
               </TableRow>
             ))
           )}
@@ -255,9 +255,9 @@ export default function PayrollAnalytics() {
                 animationFillMode: 'both',
               }}>
                 <TableCell sx={{ fontWeight: 600, color: '#e2e8f0' }}>{row.department}</TableCell>
-                <TableCell align="right" sx={{ fontFamily: 'monospace', color: '#fbbf24' }}>{row.overtimeHours.toFixed(2)}</TableCell>
-                <TableCell align="right" sx={{ fontFamily: 'monospace', color: '#f87171' }}>{formatCurrency(row.overtimeCost)}</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 600, color: '#818cf8' }}>{row.employees}</TableCell>
+                <TableCell align="right" sx={{ fontFamily: 'monospace', color: '#fbbf24' }}>{row.totalOvertimeHours.toFixed(2)}</TableCell>
+                <TableCell align="right" sx={{ fontFamily: 'monospace', color: '#f87171' }}>{formatCurrency(row.totalOvertimeCost)}</TableCell>
+                <TableCell align="right" sx={{ fontWeight: 600, color: '#818cf8' }}>{row.employeeCount}</TableCell>
               </TableRow>
             ))
           )}
@@ -271,7 +271,7 @@ export default function PayrollAnalytics() {
     // Collect all unique program names
     const allPrograms = new Set<string>();
     errorRates.forEach(r => {
-      if (r.breakdown) Object.keys(r.breakdown).forEach(k => allPrograms.add(k));
+      if (r.byProgram) Object.keys(r.byProgram).forEach(k => allPrograms.add(k));
     });
     const programs = Array.from(allPrograms);
 
@@ -306,7 +306,7 @@ export default function PayrollAnalytics() {
                   </TableCell>
                   {programs.map(p => (
                     <TableCell key={p} align="right" sx={{ fontFamily: 'monospace', color: '#e2e8f0' }}>
-                      {row.breakdown?.[p] ?? 0}
+                      {row.byProgram?.[p] ?? 0}
                     </TableCell>
                   ))}
                 </TableRow>

@@ -82,8 +82,9 @@ public class PayrollAnalyticsService {
      * Get department comparison for a specific pay period end date from POSTED pay headers.
      */
     public List<DepartmentComparisonDto> getDepartmentComparison(LocalDate periodEnd) {
-        List<PayHeaderEntity> headers = payHeaderRepository
-                .findByPayPeriodEndDateAndStatusOrderByDepartment(periodEnd, PayHeaderStatus.POSTED);
+        List<PayHeaderEntity> headers = (periodEnd != null)
+                ? payHeaderRepository.findByPayPeriodEndDateAndStatusOrderByDepartment(periodEnd, PayHeaderStatus.POSTED)
+                : payHeaderRepository.findByStatusOrderByDepartment(PayHeaderStatus.POSTED);
 
         Map<String, List<PayHeaderEntity>> byDepartment = headers.stream()
                 .collect(Collectors.groupingBy(

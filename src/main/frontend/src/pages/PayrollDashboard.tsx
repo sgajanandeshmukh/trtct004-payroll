@@ -104,7 +104,6 @@ const quickActions = [
   { title: 'Pay Results', path: '/payroll/results', icon: <ReceiptLongIcon />, gradient: 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)', glow: 'rgba(245,158,11,0.4)', adminOnly: false },
   { title: 'Error Log', path: '/payroll/errors', icon: <ErrorOutlineIcon />, gradient: 'linear-gradient(135deg, #ef4444 0%, #f87171 100%)', glow: 'rgba(239,68,68,0.4)', adminOnly: false },
   { title: 'Audit Trail', path: '/payroll/audit', icon: <GavelIcon />, gradient: 'linear-gradient(135deg, #06b6d4 0%, #22d3ee 100%)', glow: 'rgba(6,182,212,0.4)', adminOnly: false },
-  { title: 'Tax Config', path: '/payroll/tax-config', icon: <SettingsIcon />, gradient: 'linear-gradient(135deg, #ec4899 0%, #f472b6 100%)', glow: 'rgba(236,72,153,0.4)', adminOnly: true },
   { title: 'Schedule', path: '/payroll/schedule', icon: <CalendarMonthIcon />, gradient: 'linear-gradient(135deg, #14b8a6 0%, #2dd4bf 100%)', glow: 'rgba(20,184,166,0.4)', adminOnly: false },
   { title: 'Analytics', path: '/payroll/analytics', icon: <BarChartIcon />, gradient: 'linear-gradient(135deg, #f97316 0%, #fb923c 100%)', glow: 'rgba(249,115,22,0.4)', adminOnly: false },
 ];

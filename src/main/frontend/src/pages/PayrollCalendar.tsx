@@ -28,7 +28,9 @@ interface ScheduleEntry {
   status: string;
   scheduledBy: string;
   executedAt: string;
-  result: string;
+  resultStatus: string;
+  processedCount: number | null;
+  errorCount: number | null;
   notes: string;
 }
 
@@ -91,7 +93,7 @@ export default function PayrollCalendar() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          payPeriodEndDate: form.payPeriodEnd,
+          payPeriodEnd: form.payPeriodEnd,
           payDate: form.payDate,
           runMode: form.runMode,
           notes: form.notes,
@@ -122,7 +124,7 @@ export default function PayrollCalendar() {
 
   const handleCancel = async (entry: ScheduleEntry) => {
     try {
-      const res = await fetch(`${API}/schedule/${entry.id}/cancel`, { method: 'PUT' });
+      const res = await fetch(`${API}/schedule/${entry.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Cancel failed');
       setSnackbar({ open: true, message: 'Scheduled run cancelled', severity: 'success' });
       load();
@@ -237,7 +239,7 @@ export default function PayrollCalendar() {
                           {entry.executedAt || '-'}
                         </TableCell>
                         <TableCell sx={{ fontSize: '0.82rem', color: '#e2e8f0' }}>
-                          {entry.result || '-'}
+                          {entry.resultStatus ? `${entry.resultStatus} (${entry.processedCount ?? 0}/${entry.errorCount ?? 0} err)` : '-'}
                         </TableCell>
                         <TableCell sx={{ fontSize: '0.82rem', color: '#94a3b8', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {entry.notes || '-'}
@@ -370,11 +372,13 @@ export default function PayrollCalendar() {
                             {key.replace(/([A-Z])/g, ' $1').trim()}
                           </TableCell>
                           <TableCell sx={{ fontFamily: 'monospace', color: '#e2e8f0' }}>
-                            {typeof value === 'number'
-                              ? key.toLowerCase().includes('pay') || key.toLowerCase().includes('tax') || key.toLowerCase().includes('gross') || key.toLowerCase().includes('net')
-                                ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value)
-                                : value.toLocaleString()
-                              : String(value ?? '-')}
+                            {typeof value === 'object' && value !== null
+                              ? Object.entries(value as Record<string, unknown>).map(([k, v]) => `${k}: ${v}`).join(', ')
+                              : typeof value === 'number'
+                                ? key.toLowerCase().includes('pay') || key.toLowerCase().includes('tax') || key.toLowerCase().includes('gross') || key.toLowerCase().includes('net')
+                                  ? new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value)
+                                  : value.toLocaleString()
+                                : String(value ?? '-')}
                           </TableCell>
                         </TableRow>
                       ))}
